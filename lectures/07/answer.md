@@ -81,7 +81,7 @@ via: 1.1 1c89bbc9839cbf0ab30d03c59da342a2.cloudfront.net (CloudFront)
 x-amz-cf-pop: BRU51-P1
 x-amz-cf-id: 5fDyqPx8lJxPR37sYOfMYNrOZ9HzUr4S6vcezQf1LihmtOBhD_UD8w==
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
-aws logs tail "/aws/lambda/$(terraform output -raw chat_lambda_function_name)" --since 10m \ction_name)" --since 10m \
+aws logs tail "/aws/lambda/$(terraform output -raw chat_lambda_function_name)" --since 10m \
   --filter-pattern '?"Using model" ?"Bedrock response" ?REPORT'
 2026-12-14T01:04:10.561000+00:00 2026/12/14/[$LATEST]cdf85b2a49704563a12bf4426f5b4a17 Using model: us.amazon.nova-lite-v1:0
 2026-12-14T01:04:11.763000+00:00 2026/12/14/[$LATEST]cdf85b2a49704563a12bf4426f5b4a17 Bedrock response: {"output": {"message": {"content": [{"text": "Hello! How can I assist you today? If you have any questions or need information on a specific topic, feel free to let me know. Whether it's about science, technology, history, or anything else, I'm here to help. If you're looking for recommendations on books, movies, or even recipes, I can provide suggestions based on your interests. Just share what you're curious about, and let's explore it together!"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 1, "outputTokens": 94, "totalTokens": 95, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
@@ -97,11 +97,15 @@ aws logs tail "/aws/lambda/$(terraform output -raw chat_lambda_function_name)" -
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと：STEP 4 で Terraform のリソース 36 個を作成し、STEP 5 でログイン前の API 応答と Lambda の実行ログを確認した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+  - 動作：2026-12-14 01:04 UTC に `us.amazon.nova-lite-v1:0` で実行。`usage` は入力 1、出力 94、合計 95 トークン。Lambda の `Duration` は 3000.57 ms、`Billed Duration` は 3362 ms、`Init Duration` は 361.35 ms。
+  - 公開範囲：ログイン前の API 呼び出しは `HTTP/2 401 Unauthorized`。`problem.md` の説明では、ログインした利用者のみ利用でき、Create Account タブはなく、`allowed_emails` にないアドレスはサインアップ・ログインできない。画面 URL は課題の注意に従い記載しない。画面の利用可否は実機で未確認。
+  - 構成：STEP 4 で 36 リソースを作成。Terraform 定義上、画面配信は `aws_cloudfront_distribution.website`、画面ファイルは `aws_s3_bucket.website` と `aws_s3_object.frontend` / `index_html` / `config_js`、認証は `aws_cognito_user_pool.chatbot` / `aws_cognito_user_pool_client.chatbot` / `aws_cognito_user.allowed`、API は `aws_api_gateway_rest_api.chatbot`、処理は `aws_lambda_function.chat`、モデル呼び出し権限は `aws_iam_role_policy.chat_lambda_bedrock`、ログは `aws_cloudwatch_log_group.chat_lambda`。CloudFront distribution ID は `E17NAGD1U7HCYM`。`terraform state list` の実行結果は未記録のため、上記は Terraform 定義から確認したリソース名。
+  - 月額試算：例の前提として 100 人 × 1 日 10 回 × 20 日 = 月 20,000 回とする。ログの 1 回分（入力 1、出力 94 トークン）が毎回同じと仮定すると、月間は入力 20,000、出力 1,880,000 トークン。推論費用は `20,000 × (入力単価 × 1 + 出力単価 × 94)`（単価が 100 万トークンあたりの場合は 1,000,000 で割る）。料金ページで単価を確認していないため金額は未算出。会話を続ける場合は入力トークンが増える。Lambda・API Gateway・CloudFront・S3・CloudWatch Logs の料金は含まず、無料利用枠を差し引く前の試算とする。
+- AI ツールを使った箇所と、自分で確かめた範囲：Copilot を使って基礎の記録を整理した。既存のログ・記録と `problem.md` の説明に照合した。`terraform state list` の実行結果と Bedrock の単価は未確認。
+- 気づき・疑問：ログイン前の 401 は API Gateway が認証で拒否した結果で、Lambda のログが出るのは認証後のリクエスト。ログの入力 1 トークンは「hello」の 1 回分なので、会話を続けた場合の費用はこの試算より増える。
 
 ### 実装 の記録
 
